@@ -18,7 +18,7 @@
  "v1_t": "Sans inscription",
  "v1_s": "Ni compte, ni mot de passe",
  "v2_t": "Sans publicité ni analyse",
- "v2_s": "Les données restent sur le téléphone",
+ "v2_s": "Vos données sont stockées sur votre appareil ou, si vous le choisissez, dans les services d'Apple ou de Google. Le développeur n'y a pas accès.",
  "v3_t": "14 langues",
  "v3_s": "La langue se choisit dans les réglages de l'application",
  "v4_t": "Android et iPhone",
@@ -57,5 +57,6 @@
  "prev": "Image précédente",
  "next": "Image suivante",
  "new_in_app": "Nouveau dans l'application",
- "holiday_cta": "Téléchargez Cat First pour ouvrir la nouvelle rubrique :"
+ "holiday_cta": "Téléchargez Cat First pour ouvrir la nouvelle rubrique :",
+ "privacy": "Politique de confidentialité"
 }

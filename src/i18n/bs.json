@@ -18,7 +18,7 @@
  "v1_t": "Bez registracije",
  "v1_s": "Ni računa, ni lozinke",
  "v2_t": "Bez reklama i analitike",
- "v2_s": "Podaci ostaju samo na telefonu",
+ "v2_s": "Podaci se čuvaju na vašem uređaju ili, ako tako odaberete, u uslugama Apple ili Google. Programer nema pristup njima.",
  "v3_t": "14 jezika",
  "v3_s": "Jezik se bira u postavkama aplikacije",
  "v4_t": "Android i iPhone",
@@ -57,5 +57,6 @@
  "prev": "Prethodna slika",
  "next": "Sljedeća slika",
  "new_in_app": "Novo u aplikaciji",
- "holiday_cta": "Preuzmite Cat First da biste otvorili novi odjeljak:"
+ "holiday_cta": "Preuzmite Cat First da biste otvorili novi odjeljak:",
+ "privacy": "Politika privatnosti"
 }

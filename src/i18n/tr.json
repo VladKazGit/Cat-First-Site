@@ -18,7 +18,7 @@
  "v1_t": "Kayıt yok",
  "v1_s": "Hesap da şifre de yok",
  "v2_t": "Reklam ve analiz yok",
- "v2_s": "Veriler telefonunuzda kalır",
+ "v2_s": "Verileriniz cihazınızda veya tercih ederseniz Apple ya da Google hizmetlerinde saklanır. Geliştiricinin bunlara erişimi yoktur.",
  "v3_t": "14 dil",
  "v3_s": "Dil, uygulama ayarlarından seçilir",
  "v4_t": "Android ve iPhone",
@@ -57,5 +57,6 @@
  "prev": "Önceki görsel",
  "next": "Sonraki görsel",
  "new_in_app": "Uygulamada yeni",
- "holiday_cta": "Yeni bölümü açmak için Cat First'ü indirin:"
+ "holiday_cta": "Yeni bölümü açmak için Cat First'ü indirin:",
+ "privacy": "Gizlilik Politikası"
 }

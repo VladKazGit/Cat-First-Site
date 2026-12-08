@@ -18,7 +18,7 @@
  "v1_t": "No sign-up",
  "v1_s": "No account, no password",
  "v2_t": "No ads or analytics",
- "v2_s": "Your data stays on your phone",
+ "v2_s": "Your data is stored on your device or, if you choose, with Apple or Google services. The developer has no access to it.",
  "v3_t": "14 languages",
  "v3_s": "Choose the language in the app settings",
  "v4_t": "Android and iPhone",
@@ -57,5 +57,6 @@
  "prev": "Previous image",
  "next": "Next image",
  "new_in_app": "New in the app",
- "holiday_cta": "Download Cat First to open the new section:"
+ "holiday_cta": "Download Cat First to open the new section:",
+ "privacy": "Privacy Policy"
 }

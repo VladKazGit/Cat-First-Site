@@ -14,6 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import privacy_texts as PT
 from sync_from_app import HOLIDAY_PICTURE, SMALL_WIDTHS
 
 sys.stdout.reconfigure(encoding='utf-8')
@@ -29,6 +30,9 @@ MAIL = 'catfirstsupport@gmail.com'
 PLAY = 'https://play.google.com/store/apps/details?id=com.catfirst.app'
 APPSTORE = 'https://apps.apple.com/us/app/cat-first/id6811563624'
 LANGS = ['ru', 'en', 'uk', 'de', 'es', 'fr', 'it', 'pl', 'pt-br', 'tr', 'kk', 'el', 'sr', 'bs']
+# the privacy policy has its own text only in these; the other languages link to the English one
+PRIVACY_LANGS = ('ru', 'en')
+PRIVACY_PLATFORMS = ('android', 'ios')
 CONTENT_CODE = {'pt-br': 'pt'}
 PASTELS = ['mint', 'lav', 'peach', 'rose', 'sky', 'sage']
 E = html.escape
@@ -202,9 +206,22 @@ def nav_items(pg):
             ('checklists', a['nav_checklists']), ('emergency', a['nav_emergency']), ('support', t['support'])]
 
 
+def key_langs(key):
+    """The languages a page exists in: the privacy pages only in PRIVACY_LANGS."""
+    return PRIVACY_LANGS if key.startswith('privacy') else LANGS
+
+
+def privacy_link(pg):
+    """'Privacy Policy' in the page's language; where there is no text in that language, to the English one, marked."""
+    t = pg.t
+    if pg.lang in PRIVACY_LANGS:
+        return f'<a href="{pg.link("privacy")}">{E(t["privacy"])}</a>'
+    return f'<a href="{pg.link("privacy", "en")}" hreflang="en">{E(t["privacy"])} <span class="langtag" lang="en">English</span></a>'
+
+
 def lang_switch(pg):
     items = ''.join(
-        f'<li><a href="{pg.link(pg.key, l)}" hreflang="{I18N[l]["html_lang"]}" lang="{I18N[l]["html_lang"]}"'
+        f'<li><a href="{pg.link(pg.key if l in key_langs(pg.key) else "", l)}" hreflang="{I18N[l]["html_lang"]}" lang="{I18N[l]["html_lang"]}"'
         f'{" aria-current=page" if l == pg.lang else ""}>{E(I18N[l]["lang_name"])}</a></li>' for l in LANGS)
     return (f'<details class="lsw"><summary aria-label="{E(pg.t["language"])}: {E(pg.t["lang_name"])}">'
             f'{ic("globe", "ic sm")}<span>{E(pg.t["lang_short"])}</span>{ic("chev", "ic xs")}</summary><ul>{items}</ul></details>')
@@ -253,14 +270,16 @@ def render(pg, title, body, desc, active=None):
     nav = ''.join(f'<a href="{pg.link(k)}"{" aria-current=page class=on" if k == active else ""}>{E(l)}</a>'
                   for k, l in nav_items(pg))
     alts = ''.join(f'<link rel="alternate" hreflang="{I18N[l]["html_lang"]}" href="{BASE_URL + dir_of(l, pg.key) if BASE_URL else pg.link(pg.key, l)}">'
-                   for l in LANGS)
-    root = BASE_URL or posixpath.relpath('.', posixpath.dirname(pg.path)) + '/'
+                   for l in key_langs(pg.key))
+    # x-default: the language-neutral address (the root, or /privacy/... for the policy pages)
+    neutral = pg.key + '/' if pg.key.startswith('privacy') else ''
+    root = BASE_URL + neutral if BASE_URL else posixpath.relpath(neutral.rstrip('/') or '.', posixpath.dirname(pg.path)) + '/'
     alts += f'<link rel="alternate" hreflang="x-default" href="{root}">'
     canon = f'<link rel="canonical" href="{BASE_URL}{pg.dir}">' if BASE_URL else ''
     og = (f'<meta property="og:type" content="website"><meta property="og:title" content="{E(title)}">'
           f'<meta property="og:description" content="{E(desc)}"><meta property="og:locale" content="{t["og_locale"]}">'
           + (f'<meta property="og:image" content="{BASE_URL}icons/icon-192.png"><meta property="og:url" content="{BASE_URL}{pg.dir}">' if BASE_URL else ''))
-    full_title = title if title == 'Cat First' else f'{title} — Cat First'
+    full_title = title if 'Cat First' in title else f'{title} — Cat First'
     script = f'<script src="{pg.url("gallery.js")}" defer></script>' if 'data-gallery' in body else ''
     doc = f'''<!doctype html>
 <html lang="{t["html_lang"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -272,7 +291,7 @@ def render(pg, title, body, desc, active=None):
 <nav class="nav" aria-label="{E(t["menu"])}">{nav}</nav>{lang_switch(pg)}
 <details class="menu"><summary aria-label="{E(t["menu"])}">{ic("menu")}</summary><nav aria-label="{E(t["menu"])}">{nav}</nav></details></div></header>
 <main id="main">{body}</main>
-<footer class="foot"><div class="wrap"><div class="row fr"><nav aria-label="Cat First"><a href="{pg.link("")}">{E(pg.a["about_section_title"])}</a><a href="{pg.link("support")}">{E(t["support"])}</a></nav>
+<footer class="foot"><div class="wrap"><div class="row fr"><nav aria-label="Cat First"><a href="{pg.link("")}">{E(pg.a["about_section_title"])}</a><a href="{pg.link("support")}">{E(t["support"])}</a>{privacy_link(pg)}</nav>
 <a class="mail" href="mailto:{MAIL}">{ic("mail", "ic sm")}{MAIL}</a></div>
 <div class="row fr small"><span>© {YEAR} Cat First · {E(t["hero_chip"])}</span><span>{ic("nocookie", "ic sm")}{E(t["no_cookies"])}</span></div></div></footer>
 </body></html>
@@ -567,10 +586,81 @@ def p_support(lang, C):
             f'<section class="wrap"><div class="hero-card support"><div><span class="chip">{ic("mail", "ic sm")}{E(t["support"])}</span>'
             f'<h1>{E(t["support_title"])}</h1><p class="lead">{E(t["support_lead"])}</p>'
             f'<p><a class="btn big" href="mailto:{MAIL}">{ic("mail", "ic")}{MAIL}</a></p>'
-            f'<p class="muted">{E(app_path)}</p></div>'
+            f'<p class="muted">{E(app_path)}</p><p class="plink">{ic("shield", "ic sm")}{privacy_link(pg)}</p></div>'
             f'<div class="sup-side"><div class="vcard mint">{ic("nocookie")}<b>{E(t["no_cookies"])}</b><small>{E(t["support_privacy"])}</small></div></div></div></section>' +
             disclaimer(pg))
     render(pg, t['support_title'], body, t['support_lead'], 'support')
+
+
+def policy_inline(s):
+    """A policy text item: **bold**, the support address as a mailto link."""
+    s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', E(s, quote=False))
+    return s.replace(MAIL, f'<a href="mailto:{MAIL}">{MAIL}</a>')
+
+
+def p_privacy(lang):
+    """/<lang>/privacy/ (both platforms) and /<lang>/privacy/android|ios/, texts from tools/privacy_texts.py."""
+    hub, lab = PT.HUB[lang], PT.L[lang]
+    other = 'en' if lang == 'ru' else 'ru'
+    pg = Page(lang, 'privacy')
+    cards = ''.join(
+        f'<a class="kcard" href="{pg.link("privacy/" + p)}" data-policy-card><h2 class="h3">{E(hub["cards"][p][0])}</h2>'
+        f'<p>{E(hub["cards"][p][1])}</p><span class="more">{E(hub["read"])} {ic("arrow", "ic sm")}</span></a>' for p in PRIVACY_PLATFORMS)
+    body = (crumbs(pg, (None, hub['title'])) +
+            f'<section class="wrap"><div class="card policy"><h1>{E(hub["title"])}</h1><p class="lead">{E(hub["lead"])}</p>'
+            f'<p class="meta"><a href="{pg.link("privacy", other)}" hreflang="{other}" lang="{other}">{E(lab["other"])}</a></p></div></section>'
+            f'<section class="wrap"><div class="grid2">{cards}</div></section>')
+    render(pg, hub['title'], body, hub['lead'])
+
+    for plat in PRIVACY_PLATFORMS:
+        data = PT.POLICIES[(lang, plat)]()
+        pg = Page(lang, 'privacy/' + plat)
+        out = [f'<h1>{E(data["title"])}</h1>',
+               f'<p class="meta">{E(lab["updated"])}: {E(PT.DATE[lang])} · '
+               f'<a href="{pg.link("privacy/" + plat, other)}" hreflang="{other}" lang="{other}">{E(lab["other"])}</a></p>',
+               f'<div class="note"><div><b>{E(lab["short"])}</b><ul class="dots">'
+               + ''.join(f'<li>{policy_inline(x)}</li>' for x in data['short']) + '</ul></div></div>']
+        for n, (h, items) in enumerate(data['sections'], 1):
+            out.append(f'<h2 class="h2" data-policy-sec>{n}. {E(h)}</h2>')
+            for it in items:
+                if isinstance(it, list):
+                    out.append('<ul class="dots">' + ''.join(f'<li>{policy_inline(x)}</li>' for x in it) + '</ul>')
+                else:
+                    out.append(f'<p>{policy_inline(it)}</p>')
+        body = (crumbs(pg, ('privacy', hub['title']), (None, hub['cards'][plat][0])) +
+                f'<section class="wrap"><article class="card policy" data-policy="{lang}/{plat}">' + ''.join(out) + '</article></section>')
+        render(pg, data['title'], body, data['short'][0])
+
+
+def p_privacy_short():
+    """/privacy/, /privacy/android/, /privacy/ios/: the addresses for the apps and the stores. Like the root page: the
+    first of the browser's languages that has a policy text (ru, en), English otherwise; without JS, two links."""
+    for key in ('privacy',) + tuple('privacy/' + p for p in PRIVACY_PLATFORMS):
+        pg = Page(None, key)
+        up = posixpath.relpath('.', key) + '/'
+        title = PT.HUB['en']['title'] if key == 'privacy' else PT.POLICIES[('en', key.split('/')[1])]()['title']
+        links = ''.join(f'<li><a href="{up}{l}/{key}/" hreflang="{I18N[l]["html_lang"]}" lang="{I18N[l]["html_lang"]}">'
+                        f'{E(I18N[l]["lang_name"])}</a></li>' for l in PRIVACY_LANGS)
+        alts = ''.join(f'<link rel="alternate" hreflang="{I18N[l]["html_lang"]}" href="{BASE_URL}{l}/{key}/">' for l in PRIVACY_LANGS)
+        alts += f'<link rel="alternate" hreflang="x-default" href="{BASE_URL}{key}/">'
+        script = ('(function(){var have=' + json.dumps(list(PRIVACY_LANGS)) + ',up=' + json.dumps(up) + ',key=' + json.dumps(key) + ','
+                  'list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];'
+                  'for(var i=0;i<list.length;i++){var p=String(list[i]).toLowerCase().split("-")[0];'
+                  'if(have.indexOf(p)>=0){location.replace(up+p+"/"+key+"/");return}}'
+                  'location.replace(up+"en/"+key+"/")})();')
+        doc = f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#F2EEE6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1B1B19" media="(prefers-color-scheme: dark)"><title>{E(title)}</title>
+<link rel="icon" href="{up}favicon.ico" sizes="48x48"><link rel="icon" type="image/png" href="{up}icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="{up}icons/icon-180.png">{alts}<link rel="stylesheet" href="{up}style.css">
+<script>{script}</script></head>
+<body><main class="wrap langpage"><img src="{up}icons/icon-192.png" width="96" height="96" alt=""><h1>{E(title)}</h1>
+<ul class="langlist">{links}</ul></main></body></html>
+'''
+        out = DIST / pg.path
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(doc, encoding='utf-8')
+        PAGES.append(pg)
 
 
 def p_root():
@@ -634,6 +724,9 @@ def main():
         C = {n: load(n, lang) for n in EN}
         for f in (p_index, p_dom, p_knowledge, p_checklists, p_emergency, p_support):
             f(lang, C)
+    for lang in PRIVACY_LANGS:
+        p_privacy(lang)
+    p_privacy_short()
     p_root()
     if BASE_URL:
         urls = ''.join(f'<url><loc>{BASE_URL}{p.dir}</loc></url>' for p in PAGES)

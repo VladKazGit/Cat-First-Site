@@ -185,9 +185,50 @@ def check_links_and_rules():
     return len(files), nlinks, dict(external)
 
 
+def check_privacy():
+    """The policy pages carry every text of tools/privacy_texts.py word for word; the short addresses offer ru and en;
+    every page links the policy. Returns how many texts were compared."""
+    PT, n = build.PT, 0
+
+    def need(path, texts):
+        nonlocal n
+        f = DIST / path / 'index.html'
+        if not f.exists():
+            problems.append(f'missing page {path}/')
+            return
+        body = page_text(f.read_text(encoding='utf-8').split('<main', 1)[1].split('</main>', 1)[0])
+        for t in texts:
+            n += 1
+            if norm(t.replace('**', '')) not in body:
+                problems.append(f'{path}/: policy text missing: {t[:60]!r}')
+    for lang in build.PRIVACY_LANGS:
+        hub, lab = PT.HUB[lang], PT.L[lang]
+        need(f'{lang}/privacy', [hub['title'], hub['lead'], lab['other'], hub['read']] + [x for c in hub['cards'].values() for x in c])
+        for plat in build.PRIVACY_PLATFORMS:
+            d = PT.POLICIES[(lang, plat)]()
+            texts = [d['title'], f"{lab['updated']}: {PT.DATE[lang]}", lab['short'], lab['other']] + d['short']
+            for i, (h, items) in enumerate(d['sections'], 1):
+                texts.append(f'{i}. {h}')
+                texts += [x for it in items for x in (it if isinstance(it, list) else [it])]
+            need(f'{lang}/privacy/{plat}', texts)
+    for key in ('privacy', 'privacy/android', 'privacy/ios'):
+        doc = (DIST / key / 'index.html').read_text(encoding='utf-8')
+        for lang in build.PRIVACY_LANGS:
+            if f'{lang}/{key}/"' not in doc:
+                problems.append(f'{key}/: no link to the {lang} version')
+    hubs = {(DIST / l / 'privacy').resolve() for l in build.PRIVACY_LANGS}
+    for lang in build.LANGS:
+        for f in (DIST / lang).rglob('*.html'):
+            foot = f.read_text(encoding='utf-8').split('<footer', 1)[1]
+            if not any((f.parent / h).resolve() in hubs for h in re.findall(r'href="([^"#:]*)"', foot)):
+                problems.append(f'{f.relative_to(DIST)}: no privacy link in the footer')
+    return n
+
+
 def main():
     table = check_completeness()
     nfiles, nlinks, external = check_links_and_rules()
+    npolicy = check_privacy()
     print('Completeness (site = JSON per language unless listed under problems):')
     print('lang   | Дом: статей/разделов/картинок | Знания: статей/разделов/картинок | Чек-листы: списков/разделов/пунктов | Срочные: ситуаций/блоков/картинок')
     for r in table:
@@ -195,6 +236,7 @@ def main():
         print(f"{r['lang']:6} | {d['articles']}/{d['sections']}/{d['images']} | {k['articles']}/{k['sections']}/{k['images']} | "
               f"{c['articles']}/{c['sections']}/{c['items']} | {s['articles']}/{s['sections']}/{s['images']}")
     print(f'HTML files: {nfiles}, links and sources checked: {nlinks}, external links: {external}')
+    print(f'Privacy policy: {npolicy} texts compared with tools/privacy_texts.py')
     if problems:
         print(f'PROBLEMS: {len(problems)}')
         for p in problems[:80]:
